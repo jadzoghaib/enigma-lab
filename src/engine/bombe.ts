@@ -49,6 +49,14 @@ export function buildTables(config: MachineConfig): BombeTables {
   return { scrambler, next };
 }
 
+/** One crib pair, seen from one of its two letters. */
+interface Link {
+  /** Where in the crib this pair is. */
+  index: number;
+  /** The letter on the other side. */
+  other: number;
+}
+
 export interface BombeJob {
   tables: BombeTables;
   cipher: number[];
@@ -56,7 +64,9 @@ export interface BombeJob {
   offset: number;
   /** false: assume no cables, so the letters must simply match. */
   plugboard: boolean;
-  /** Crib letters, most frequently linked first. The best place to start guessing. */
+  /** links[letter] = every crib pair that letter is part of. */
+  links: Link[][];
+  /** Letters that have links, most links first. The best place to start guessing. */
   menu: number[];
 }
 
@@ -69,17 +79,17 @@ export function makeJob(
 ): BombeJob {
   const cipher = toNums(ciphertext);
   const crib = toNums(cribText);
-  const links = new Array<number>(26).fill(0);
-  crib.forEach((p, i) => {
-    links[p]++;
-    links[cipher[offset + i]]++;
+  const links: Link[][] = Array.from({ length: 26 }, () => []);
+  crib.forEach((p, index) => {
+    const c = cipher[offset + index];
+    links[p].push({ index, other: c });
+    links[c].push({ index, other: p });
   });
   const menu = links
-    .map((count, letter) => ({ count, letter }))
-    .filter(({ count }) => count > 0)
-    .sort((a, b) => b.count - a.count)
-    .map(({ letter }) => letter);
-  return { tables, cipher, crib, offset, plugboard, menu };
+    .map((_, letter) => letter)
+    .filter((letter) => links[letter].length > 0)
+    .sort((a, b) => links[b].length - links[a].length);
+  return { tables, cipher, crib, offset, plugboard, links, menu };
 }
 
 const UNKNOWN = -1;
@@ -91,53 +101,48 @@ function rowsFor(job: BombeJob, start: number): number[] {
   return job.crib.map(() => (n = job.tables.next[n]) * 26);
 }
 
-/**
- * Assume a cable a-b and follow every consequence through the crib.
- * Returns false on a contradiction (one letter needing two partners).
- */
-function assume(job: BombeJob, rows: number[], plugs: Int8Array, a: number, b: number): boolean {
-  const { scrambler } = job.tables;
-  const queue: Plug[] = [[a, b]];
-  while (queue.length > 0) {
-    const [x, y] = queue.pop()!;
-    if (plugs[x] === y) continue;
-    if (plugs[x] !== UNKNOWN || plugs[y] !== UNKNOWN) return false;
-    plugs[x] = y;
-    plugs[y] = x;
-    for (let i = 0; i < rows.length; i++) {
-      const p = job.crib[i];
-      const c = job.cipher[job.offset + i];
-      // Knowing one side of a crib pair fixes the other: S(c) = scrambler(S(p)).
-      if (p === x || p === y) queue.push([c, scrambler[rows[i] + plugs[p]]]);
-      if (c === x || c === y) queue.push([p, scrambler[rows[i] + plugs[c]]]);
-    }
-  }
-  return true;
-}
-
 /** Find up to `limit` plugboards that make this start position fit the crib. */
 export function findPlugboards(job: BombeJob, start: number, limit: number): Int8Array[] {
+  const { scrambler } = job.tables;
   const rows = rowsFor(job, start);
   if (!job.plugboard) {
-    const fits = rows.every(
-      (row, i) => job.tables.scrambler[row + job.crib[i]] === job.cipher[job.offset + i],
-    );
+    const fits = rows.every((row, i) => scrambler[row + job.crib[i]] === job.cipher[job.offset + i]);
     return fits ? [Int8Array.from({ length: 26 }, (_, i) => i)] : [];
   }
+
+  const plugs = new Int8Array(26).fill(UNKNOWN);
+  const placed: number[] = []; // letters worked out so far, so a wrong guess can be undone
   const found: Int8Array[] = [];
-  const search = (plugs: Int8Array) => {
+
+  /** Assume a cable a-b and follow it. False if one letter would need two partners. */
+  const assume = (a: number, b: number): boolean => {
+    if (plugs[a] === b) return true;
+    if (plugs[a] !== UNKNOWN || plugs[b] !== UNKNOWN) return false;
+    plugs[a] = b;
+    plugs[b] = a;
+    placed.push(a, b);
+    return follow(a) && follow(b);
+  };
+  /** Knowing one side of a crib pair fixes the other: S(c) = scrambler(S(p)). */
+  const follow = (letter: number): boolean => {
+    for (const { index, other } of job.links[letter]) {
+      if (!assume(other, scrambler[rows[index] + plugs[letter]])) return false;
+    }
+    return true;
+  };
+  const search = () => {
     const letter = job.menu.find((x) => plugs[x] === UNKNOWN);
     if (letter === undefined) {
-      found.push(plugs);
+      found.push(plugs.slice());
       return;
     }
+    const before = placed.length;
     for (let guess = 0; guess < 26 && found.length < limit; guess++) {
-      if (plugs[guess] !== UNKNOWN) continue;
-      const attempt = plugs.slice();
-      if (assume(job, rows, attempt, letter, guess)) search(attempt);
+      if (assume(letter, guess)) search();
+      while (placed.length > before) plugs[placed.pop()!] = UNKNOWN;
     }
   };
-  search(new Int8Array(26).fill(UNKNOWN));
+  search();
   return found;
 }
 

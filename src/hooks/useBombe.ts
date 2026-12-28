@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildTables, isConsistent, makeJob, START_COUNT, type BombeTables, type Stop } from "../engine/bombe";
 import type { Puzzle } from "../engine/puzzle";
 
-/** Search time allowed per frame, leaving the rest of the frame for drawing. */
-const BUDGET_MS = 10;
-/** One alignment takes at least this many frames, or it would be over before you saw it. */
-const MIN_FRAMES = 140;
+/** Search time per frame. Where drawing is slow, as on many phones, the search gets as long as the drawing took. */
+const SLICE_MS = { min: 10, max: 50 };
+/** Time to spend on one crib position, or it would be over before you saw it. */
+const SHOW_MS = { alone: 2300, oneOfMany: 200 };
 
 export interface BombeProgress {
   status: "idle" | "running" | "done";
@@ -42,18 +42,22 @@ export function useBombe(puzzle: Puzzle, crib: string) {
   const run = useCallback(
     (offsets: number[]) => {
       cancelAnimationFrame(frame.current);
-      const perFrame = Math.ceil(START_COUNT / (offsets.length > 1 ? 12 : MIN_FRAMES));
+      const showFor = offsets.length > 1 ? SHOW_MS.oneOfMany : SHOW_MS.alone;
       const stops: Stop[] = [];
       let current = 0;
       let tested = 0;
       let job = jobFor(offsets[0]);
+      let began = performance.now();
+      let sliceEnded = began;
       const tick = () => {
-        const deadline = performance.now() + BUDGET_MS;
-        const end = Math.min(START_COUNT, tested + perFrame);
+        const now = performance.now();
+        const deadline = now + Math.min(SLICE_MS.max, Math.max(SLICE_MS.min, now - sliceEnded));
+        const end = Math.min(START_COUNT, Math.ceil((START_COUNT * (now - began)) / showFor));
         while (tested < end && performance.now() < deadline) {
           if (isConsistent(job, tested)) stops.push({ offset: offsets[current], start: tested });
           tested++;
         }
+        sliceEnded = performance.now();
         const finished = tested === START_COUNT && current === offsets.length - 1;
         setProgress({ status: finished ? "done" : "running", offsets, current, tested, stops: [...stops] });
         if (finished) return;
@@ -61,6 +65,7 @@ export function useBombe(puzzle: Puzzle, crib: string) {
           current++;
           tested = 0;
           job = jobFor(offsets[current]);
+          began = sliceEnded;
         }
         frame.current = requestAnimationFrame(tick);
       };
