@@ -1,0 +1,70 @@
+/* Predict */
+.score, .counters { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
+.score div, .counters div { display: grid; }
+dt { color: var(--muted); font-size: 0.8rem; }
+dd { font: 700 1.4rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.counters { margin: 0.4rem 0; }
+.counters .hot { color: var(--lamp); }
+.idea { color: var(--muted); max-width: 70ch; }
+.facts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.2rem; color: var(--muted); }
+.facts b { color: var(--text); font-family: var(--mono); }
+.question { text-align: center; font-size: 1.1rem; }
+.question b { color: var(--lamp); font: 700 1.5rem var(--mono); }
+.verdict { padding: 0.8rem 1rem; border-radius: 6px; border: 1px solid; display: grid; gap: 0.6rem; justify-items: start; }
+.verdict p { color: var(--text); }
+.verdict.right { border-color: var(--verdigris); background: #6fc0ab1a; }
+.verdict.wrong { border-color: var(--enamel); background: #e8705c1a; }
+
+.lookup { display: grid; gap: 0.9rem; }
+.lookup ol { padding-left: 1.2rem; color: var(--muted); }
+.lookup ol b { color: var(--text); }
+.lookup figcaption { margin-bottom: 0.25rem; }
+.lookup figcaption b { color: var(--brass); font-family: var(--mono); }
+.pairs { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; font: 0.95rem/1.45 var(--mono); text-align: center; }
+.pairs span { display: grid; background: #171412; border-radius: 3px; }
+.pairs i { font-style: normal; color: var(--muted); border-bottom: 1px solid var(--line); }
+@media (min-width: 1180px) {
+  .pairs { grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 2px; }
+}
+
+/* Bletchley */
+.stepbox { display: grid; gap: 0.8rem; }
+details.stepbox { display: block; }
+details.stepbox p { margin-top: 0.8rem; }
+.stepbox > * { min-width: 0; }
+.stepbox p { max-width: 75ch; }
+.stepbox h3 span {
+  display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; margin-right: 0.4rem;
+  border: 1px solid var(--brass); border-radius: 50%; color: var(--lamp); font-size: 0.95rem;
+}
+.stepbox code { overflow-wrap: anywhere; }
+.crib-strip { --cell: 30px; display: grid; gap: 0.75rem; min-width: 0; }
+.scroller { overflow-x: auto; padding-bottom: 0.6rem; }
+.cells { display: flex; width: max-content; font: 600 1.05rem var(--mono); }
+.cells span { width: var(--cell); height: 36px; display: grid; place-items: center; }
+.cells.cipher span { background: #efe3c6; color: #1a1408; border-right: 1px solid #cdbf9d; }
+.cells.crib { margin-top: 4px; cursor: grab; touch-action: none; user-select: none; border-radius: 4px; }
+.cells.crib:active { cursor: grabbing; }
+.cells.crib span { height: 42px; background: var(--bakelite-high); border-right: 1px solid var(--line); }
+.cells.crib.possible { box-shadow: inset 0 -3px var(--brass); }
+.cells.crib.possible span { border-bottom: 3px solid var(--brass); }
+.cells.crib.impossible span { border-bottom: 3px solid var(--enamel); }
+.cells .clash, .cells.crib .clash { background: var(--enamel); color: #1a0a06; }
+.alignments { display: flex; flex-wrap: wrap; gap: 4px; }
+.alignments button { min-height: 32px; width: 34px; padding: 0; font: 0.8rem var(--mono); }
+.alignments .unchecked { color: var(--muted); background: none; border-style: dashed; }
+.alignments .possible { color: var(--lamp); border-color: var(--brass); }
+.alignments .impossible { color: var(--enamel); background: none; }
+.alignments [aria-pressed="true"] { outline: 2px solid var(--text); }
+.finding.good { color: var(--lamp); }
+.finding.bad { color: var(--enamel); }
+.slider { display: grid; gap: 0.2rem; max-width: 420px; }
+.slider input { accent-color: var(--brass); width: 100%; }
+.bombe-grid { max-width: 836px; display: grid; gap: 0.4rem; }
+.bombe-grid canvas { width: 100%; height: auto; display: block; }
+.candidates { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.candidates button { width: 100%; text-align: left; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.candidates button[aria-pressed="true"] { border-color: var(--brass); }
+.candidates b { color: var(--lamp); font-family: var(--mono); }
+.candidates mark { background: none; color: var(--brass); }
+summary { cursor: pointer; }

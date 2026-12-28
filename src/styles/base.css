@@ -1,0 +1,72 @@
+:root {
+  color-scheme: dark;
+  --ground: #141210;
+  --bakelite: #1e1b18;
+  --bakelite-high: #2b2722;
+  --line: #40392f;
+  --text: #f0e6d0;
+  --muted: #b3a78f;
+  --brass: #c9a14a;
+  --lamp: #ffd978;
+  --verdigris: #6fc0ab; /* oxidised brass: the return path */
+  --enamel: #e8705c; /* impossible */
+  /* DIN-style faces that ship with Windows and macOS */
+  --sans: "Bahnschrift", "DIN Alternate", "Roboto", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 16px/1.5 var(--sans);
+}
+h1, h2, h3, p, dl, dd, ol, ul, figure, pre { margin: 0; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1.6rem; line-height: 1.2; text-wrap: balance; }
+h3 { font-size: 1.1rem; }
+code, pre, select { font-family: var(--mono); }
+button, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bakelite-high);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  min-height: 40px;
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:hover:not(:disabled) { border-color: var(--brass); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--brass); border-color: var(--brass); color: #1a1408; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.hint, small, figcaption { color: var(--muted); font-size: 0.875rem; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+  background: var(--bakelite);
+  border-bottom: 2px solid var(--brass);
+}
+.topbar nav { display: flex; gap: 0.25rem; }
+.topbar nav button { background: none; border-color: transparent; color: var(--muted); }
+.topbar nav button[aria-current] { color: var(--lamp); border-color: var(--brass); }
+.badge { margin-left: auto; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid; }
+.badge.ok { color: var(--verdigris); }
+.badge.bad { color: var(--enamel); }
+@media (max-width: 600px) {
+  .topbar nav { order: 3; width: 100%; justify-content: space-between; }
+}
+
+main { max-width: 1280px; margin: 0 auto; padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 4rem; display: grid; gap: 1.25rem; }
+main > * { min-width: 0; }
+.intro { display: grid; gap: 0.4rem; max-width: 65ch; }
+.intro p { color: var(--muted); }
+.toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.toolbar { justify-content: space-between; }
+.segmented { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.segmented button[aria-pressed="true"] { border-color: var(--brass); color: var(--lamp); }
