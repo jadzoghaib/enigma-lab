@@ -38,6 +38,9 @@ export function App() {
           <View active={mode === id} />
         </main>
       ))}
+      <footer>
+        <a href="https://github.com/jadzoghaib/enigma-lab">Read the code on GitHub</a>
+      </footer>
     </>
   );
 }

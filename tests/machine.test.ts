@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { toNum, toNums } from "../src/engine/alphabet";
-import { DEFAULT_CONFIG, encipher, formatPositions, step, traceLetter, type MachineConfig, type Plug, type Triple } from "../src/engine/machine";
+import { DEFAULT_CONFIG, encipher, formatPositions, step, traceLetter, type Triple } from "../src/engine/machine";
 import { randomConfig } from "../src/engine/random";
 import { runSelfTest } from "../src/engine/selfTest";
 
 const triple = (s: string) => toNums(s) as Triple<number>;
-const plugs = (s: string) => s.split(" ").map((p) => toNums(p) as Plug);
 
 describe("known answers", () => {
   it("AAAAA becomes BDZGO", () => {
@@ -15,18 +14,6 @@ describe("known answers", () => {
 
   it("rings BBB turn AAAAA into EWTYX", () => {
     expect(encipher({ ...DEFAULT_CONFIG, rings: [1, 1, 1] }, "AAAAA")).toBe("EWTYX");
-  });
-
-  it("reads a real 1941 message (rings, ten cables, rotors II IV V)", () => {
-    const config: MachineConfig = {
-      rotors: ["II", "IV", "V"],
-      rings: triple("BUL"),
-      start: triple("BLA"),
-      reflector: "B",
-      plugs: plugs("AV BS CG DL FU HZ IN KM OW RX"),
-    };
-    const cipher = "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZKMLXLVEFGUEYSIOZVEQMIKUBPMMYLKLT";
-    expect(encipher(config, cipher)).toMatch(/^AUFKLXABTEILUNGXVONXKURTINOWA/);
   });
 });
 

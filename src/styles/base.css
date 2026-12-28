@@ -64,6 +64,8 @@ button.primary { background: var(--brass); border-color: var(--brass); color: #1
 
 main { max-width: 1280px; margin: 0 auto; padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 4rem; display: grid; gap: 1.25rem; }
 main > * { min-width: 0; }
+footer { padding: 0 1rem 2.5rem; text-align: center; font-size: 0.9rem; }
+footer a { color: var(--brass); }
 .intro { display: grid; gap: 0.4rem; max-width: 65ch; }
 .intro p { color: var(--muted); }
 .toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

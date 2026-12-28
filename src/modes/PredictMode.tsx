@@ -30,6 +30,7 @@ export function PredictMode({ active }: { active: boolean }) {
   const [level, setLevel] = useState(0);
   const [round, setRound] = useState(() => newRound(0));
   const [guess, setGuess] = useState<number | null>(null);
+  const [hints, setHints] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const player = useStagePlayer();
@@ -40,11 +41,11 @@ export function PredictMode({ active }: { active: boolean }) {
   const makeGuess = (letter: number) => {
     if (guess !== null) return;
     setGuess(letter);
-    if (letter === trace.output) {
+    if (letter !== trace.output) {
+      setStreak(0);
+    } else if (hints === 0) {
       setScore(score + LEVELS[level].points);
       setStreak(streak + 1);
-    } else {
-      setStreak(0);
     }
     player.play();
   };
@@ -54,6 +55,7 @@ export function PredictMode({ active }: { active: boolean }) {
     setLevel(nextLevel);
     setRound(newRound(nextLevel));
     setGuess(null);
+    setHints(0);
     player.reset();
   };
 
@@ -95,7 +97,7 @@ export function PredictMode({ active }: { active: boolean }) {
               <div className={`verdict ${correct ? "right" : "wrong"}`}>
                 <p>
                   {correct
-                    ? `Correct, it is ${toLetter(trace.output)}.`
+                    ? `Correct, it is ${toLetter(trace.output)}.${hints > 0 ? " No points this time, because you used hints." : ""}`
                     : guess === trace.input
                       ? `It is ${toLetter(trace.output)}. ${toLetter(guess)} was impossible, because Enigma never turns a letter into itself.`
                       : `You said ${toLetter(guess)}. It is ${toLetter(trace.output)}.`}
@@ -107,7 +109,7 @@ export function PredictMode({ active }: { active: boolean }) {
         </section>
         <section className="circuit">
           {guess === null ? (
-            <LookupTable config={config} trace={trace} key={`${trace.input}-${trace.positions}`} />
+            <LookupTable config={config} trace={trace} hints={hints} onHint={() => setHints(hints + 1)} />
           ) : (
             <>
               <SignalPath config={config} positions={trace.positions} trace={trace} run={player.run} reached={player.reached} selected={player.selected} onSelect={player.select} />

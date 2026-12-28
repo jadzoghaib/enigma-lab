@@ -78,6 +78,11 @@ export function SettingsPanel({ config, onChange }: Props) {
         </fieldset>
       </div>
 
+      <p className="hint">
+        The ring turns the wiring inside a rotor against the letters in its window. The start is the letter showing
+        before the first key press.
+      </p>
+
       <h3>Plugboard</h3>
       <p className="hint" aria-live="polite">
         {loose !== null

@@ -28,10 +28,15 @@ export function useStagePlayer() {
     setRun((n) => n + 1);
     setReached(reducedMotion() ? LAMP_STAGE : 0);
   }, []);
+  /** Jump to the end, with everything shown. */
+  const finish = useCallback(() => {
+    setPicked(null);
+    setReached(LAMP_STAGE);
+  }, []);
   const reset = useCallback(() => {
     setPicked(null);
     setReached(-1);
   }, []);
 
-  return { run, reached, done: reached >= LAMP_STAGE, selected: picked ?? reached, select: setPicked, play, reset };
+  return { run, reached, done: reached >= LAMP_STAGE, selected: picked ?? reached, select: setPicked, play, finish, reset };
 }

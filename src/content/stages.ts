@@ -1,5 +1,5 @@
 import { mod26, toLetter } from "../engine/alphabet";
-import type { MachineConfig, Trace } from "../engine/machine";
+import type { MachineConfig, Trace, Triple } from "../engine/machine";
 import { ROTORS } from "../engine/wirings";
 
 export interface Explanation {
@@ -24,6 +24,21 @@ export const STAGE_NAMES = [
 
 /** Which rotor slot (0 left, 1 middle, 2 right) each stage passes through. */
 const SLOT_OF_STAGE: Record<number, 0 | 1 | 2> = { 1: 2, 2: 1, 3: 0, 5: 0, 6: 1, 7: 2 };
+
+/** What the rotors did on a key press, and why. */
+export function explainStep(
+  before: Triple<number>,
+  after: Triple<number>,
+  middleJustMoved: boolean,
+): string {
+  const [leftMoved, middleMoved] = after.map((position, i) => position !== before[i]);
+  if (leftMoved && middleJustMoved) {
+    return "double step! The middle rotor moved twice in a row and took the left one with it.";
+  }
+  if (leftMoved) return "the middle rotor was on its notch, so it moved and took the left one with it.";
+  if (middleMoved) return "the right rotor was on its notch, so it pushed the middle one along.";
+  return "only the right rotor moved.";
+}
 
 export function explainStage(index: number, trace: Trace, config: MachineConfig): Explanation {
   const title = STAGE_NAMES[index];

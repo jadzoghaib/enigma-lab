@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BombeGrid } from "../components/BombeGrid";
 import { CribStrip } from "../components/CribStrip";
+import { KeyspacePanel } from "../components/KeyspacePanel";
 import { toLetter } from "../engine/alphabet";
 import { packStart, rankStops, START_COUNT, unpackStart, type Candidate } from "../engine/bombe";
 import { findClashes, possibleOffsets } from "../engine/crib";
@@ -27,6 +28,7 @@ export function BletchleyMode(_: { active: boolean }) {
   const [cribLength, setCribLength] = useState(puzzle.message.crib.length);
   const [offset, setOffset] = useState(0);
   const [checked, setChecked] = useState<ReadonlySet<number>>(new Set([0]));
+  const [empty, setEmpty] = useState<ReadonlySet<number>>(new Set());
   const [verdict, setVerdict] = useState<{ candidate: Candidate; right: boolean } | null>(null);
 
   const { ciphertext, message, config, plugboard } = puzzle;
@@ -37,6 +39,7 @@ export function BletchleyMode(_: { active: boolean }) {
 
   const alignments = ciphertext.length - crib.length + 1;
   const possible = useMemo(() => possibleOffsets(ciphertext, crib), [ciphertext, crib]);
+  const untried = possible.filter((position) => !empty.has(position));
   const clashes = findClashes(ciphertext, crib, offset);
   const clashLetters = [...new Set(clashes.map((i) => crib[i]))];
   const allChecked = checked.size === alignments;
@@ -45,6 +48,13 @@ export function BletchleyMode(_: { active: boolean }) {
     () => (progress.status === "done" && progress.stops.length <= MAX_RANKED ? rankStops(progress.stops, jobFor) : []),
     [progress, jobFor],
   );
+
+  // Remember where the Bombe found nothing, so those positions stay crossed off.
+  useEffect(() => {
+    if (progress.status !== "done") return;
+    const hits = new Set(progress.stops.map((stop) => stop.offset));
+    setEmpty((before) => new Set([...before, ...progress.offsets.filter((position) => !hits.has(position))]));
+  }, [progress]);
 
   const clearSearch = () => {
     reset();
@@ -61,23 +71,23 @@ export function BletchleyMode(_: { active: boolean }) {
   const deal = (withPlugboard: boolean) => {
     const next = makePuzzle(withPlugboard);
     setPuzzle(next);
-    setCribLength(next.message.crib.length);
-    setOffset(0);
-    setChecked(new Set([0]));
-    clearSearch();
+    resizeCrib(next.message.crib.length);
   };
   const resizeCrib = (length: number) => {
     setCribLength(length);
     setOffset(0);
     setChecked(new Set([0]));
+    setEmpty(new Set());
     clearSearch();
   };
   const start = (offsets: number[]) => {
     setVerdict(null);
     run(offsets);
   };
-  const judge = (candidate: Candidate) =>
+  const judge = (candidate: Candidate) => {
+    setOffset(candidate.offset); // show the crib where this candidate puts it
     setVerdict({ candidate, right: candidate.starts.includes(packStart(config.start)) });
+  };
 
   return (
     <>
@@ -103,12 +113,15 @@ export function BletchleyMode(_: { active: boolean }) {
           {crib === message.crib && <> (“{message.cribEnglish}”; X marks a space)</>}. Drag it under the ciphertext. If a
           letter lines up with itself, that position is impossible.
         </p>
-        <CribStrip ciphertext={ciphertext} crib={crib} offset={offset} checked={checked} onMove={move} disabled={running} />
-        <p className={`finding ${clashes.length ? "bad" : "good"}`} aria-live="polite">
+        <CribStrip ciphertext={ciphertext} crib={crib} offset={offset} checked={checked} empty={empty} onMove={move} disabled={running} />
+        <p className={`finding ${clashes.length || empty.has(offset) ? "bad" : "good"}`} aria-live="polite">
           {clashes.length
             ? `Position ${offset + 1} is impossible: ${clashLetters.join(" and ")} would have to encipher to ${clashLetters.length > 1 ? "themselves" : "itself"}.`
-            : `Position ${offset + 1} is possible: no letter lines up with itself.`}
+            : empty.has(offset)
+              ? `Position ${offset + 1} is ruled out: the Bombe found no start position that fits here.`
+              : `Position ${offset + 1} is possible: no letter lines up with itself.`}
         </p>
+        {empty.size > 0 && <p className="hint">Crossed-out numbers are positions the Bombe has already ruled out.</p>}
         <div className="actions">
           <button disabled={running || allChecked} onClick={() => setChecked(new Set(Array.from({ length: alignments }, (_, i) => i)))}>
             Check every position
@@ -132,10 +145,10 @@ export function BletchleyMode(_: { active: boolean }) {
             : "With no plugboard, that is a direct comparison."}
         </p>
         <div className="actions">
-          <button className="primary" disabled={running || clashes.length > 0} onClick={() => start([offset])}>
+          <button className="primary" disabled={running || clashes.length > 0 || empty.has(offset)} onClick={() => start([offset])}>
             Run Bombe at position {offset + 1}
           </button>
-          <button disabled={running || !allChecked || possible.length === 0} onClick={() => start(possible)}>
+          <button disabled={running || !allChecked || untried.length === 0} onClick={() => start(untried)}>
             Run at every surviving position
           </button>
           {running && <button onClick={clearSearch}>Stop</button>}
@@ -215,6 +228,8 @@ export function BletchleyMode(_: { active: boolean }) {
             ))}
         </section>
       )}
+
+      <KeyspacePanel />
 
       <details className="stepbox">
         <summary>What is simplified here</summary>

@@ -1,12 +1,19 @@
 .bench { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .bench > * { min-width: 0; }
-.machine, .circuit, .settings, .stepbox {
+.with-messages {
+  grid-template-areas: "machine circuit" "messages circuit";
+  grid-template-rows: auto 1fr;
+}
+.with-messages .machine { grid-area: machine; }
+.with-messages .circuit { grid-area: circuit; }
+.messages { grid-area: messages; }
+.messages, .machine, .circuit, .settings, .stepbox {
   background: var(--bakelite);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 1.1rem;
 }
-.machine { display: grid; gap: 0.9rem; }
+.machine, .messages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
 
 /* Rotor windows */
 .rotors { display: flex; justify-content: center; gap: 1.1rem; }
@@ -23,11 +30,11 @@
 .window span { display: block; }
 .step-note { text-align: center; font-size: 0.875rem; color: var(--muted); }
 
-/* Lamps and keys share the real three-row layout */
-.keys, .lamps { display: grid; gap: 7px; justify-content: center; }
-.key-row { display: flex; justify-content: center; gap: 5px; }
+/* Lamps and keys share the real three-row layout. Nine keys always fit across the panel. */
+.keys, .lamps { display: grid; gap: 7px; container-type: inline-size; --gap: 5px; }
+.key-row { display: flex; justify-content: center; gap: var(--gap); }
 .key, .lamp {
-  width: clamp(29px, 8.4vw, 37px); height: clamp(29px, 8.4vw, 37px); min-height: 0; padding: 0;
+  width: min(37px, (100cqi - 8 * var(--gap)) / 9); aspect-ratio: 1; min-height: 0; padding: 0;
   display: grid; place-items: center; border-radius: 50%; font-weight: 600;
 }
 .key { background: #0c0b0a; border: 2px solid #9c9382; box-shadow: 0 3px 0 #000; }
@@ -37,10 +44,24 @@
 .lamp { color: #7d7463; background: #1c1916; border: 1px solid var(--line); transition: background 0.12s, color 0.12s; }
 .lamp.lit { color: #2a1c00; background: var(--lamp); border-color: #fff2c9; box-shadow: 0 0 20px 5px #ffd97880; }
 
-.tape { display: grid; gap: 0.2rem; background: #efe3c6; color: #1a1408; padding: 0.5rem 0.75rem; border-radius: 3px; }
-.tape div { display: flex; gap: 0.75rem; }
-.tape span { width: 2rem; font-size: 0.8rem; padding-top: 0.15rem; }
-.tape code { overflow-wrap: anywhere; letter-spacing: 0.12em; min-width: 0; }
+.tape { display: grid; gap: 0.45rem; max-height: 30rem; overflow-y: auto; background: #efe3c6; color: #1a1408; padding: 0.5rem 0.75rem; border-radius: 3px; }
+.tape-line { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: baseline; line-height: 1.35; }
+.tape span { font-size: 0.8rem; }
+.tape code { letter-spacing: 0.06em; white-space: nowrap; }
+
+.message { display: flex; gap: 0.5rem; }
+.message input {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0.4rem 0.7rem; text-overflow: ellipsis;
+  font: inherit; color: var(--text); background: #0f0d0c; border: 1px solid var(--line); border-radius: 6px;
+}
+.message input::placeholder { color: var(--muted); opacity: 1; }
+.messages .actions button { padding: 0.5rem 0.7rem; }
+
+/* Experiments */
+.experiments { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.experiments span { color: var(--muted); margin-right: 0.25rem; }
+.experiments button[aria-pressed="true"] { border-color: var(--brass); color: var(--lamp); }
+.notice { padding: 0.8rem 1rem; border: 1px solid var(--brass); border-radius: 6px; background: var(--bakelite); max-width: 95ch; }
 
 /* Wiring diagram */
 .signal { display: block; width: 100%; height: auto; font-family: var(--sans); }
@@ -99,9 +120,15 @@
 
 @media (max-width: 900px) {
   .bench { grid-template-columns: minmax(0, 1fr); }
+  .with-messages { grid-template-areas: "machine" "circuit" "messages"; grid-template-rows: none; }
+  /* About three lines, so the wiring diagram stays close to the keyboard. */
+  .tape { max-height: 10.25rem; }
 }
 @media (max-width: 480px) {
-  .machine, .circuit, .settings, .stepbox { padding: 0.8rem; }
-  .key-row { gap: 4px; }
+  .machine, .circuit, .messages, .settings, .stepbox { padding: 0.8rem; }
+  .keys, .lamps { --gap: 4px; }
+  .tape { padding-inline: 0.6rem; }
+  .tape-line { grid-template-columns: 1.7rem minmax(0, 1fr); }
+  .tape code { font-size: 0.92rem; letter-spacing: 0; }
   .chain { min-height: 6.4em; }
 }

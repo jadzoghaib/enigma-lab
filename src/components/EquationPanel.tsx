@@ -40,7 +40,10 @@ export function EquationPanel({ config, trace, reached, selected, onSelect }: Pr
           </Fragment>
         ))}
       </p>
-      <p className="hint">Read it right to left: the S on the far right acts first.</p>
+      <p className="hint">
+        Read it right to left, the way the current flows. S is the plugboard (Steckerbrett), U the reflector
+        (Umkehrwalze), and R, M and L the right, middle and left rotors. <code>⁻¹</code> means going back through the same rotor.
+      </p>
 
       <p className="chain">
         {trace ? (

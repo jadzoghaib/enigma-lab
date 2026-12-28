@@ -123,16 +123,21 @@ export function pressKey(config: MachineConfig, positions: Triple<number>, input
   return traceLetter(config, step(positions, config.rotors), input);
 }
 
-/** Encipher a whole message. Deciphering is the same operation. */
-export function encipher(config: MachineConfig, text: string): string {
-  let positions = config.start;
-  return toText(
-    toNums(text).map((letter) => {
-      const trace = pressKey(config, positions, letter);
-      positions = trace.positions;
-      return trace.output;
-    }),
-  );
+/** Press a series of keys, starting from the given rotor positions. */
+export function typeLetters(
+  config: MachineConfig,
+  positions: Triple<number>,
+  letters: number[],
+): Trace[] {
+  return letters.map((letter) => {
+    const trace = pressKey(config, positions, letter);
+    positions = trace.positions;
+    return trace;
+  });
 }
+
+/** Encipher a whole message. Deciphering is the same operation. */
+export const encipher = (config: MachineConfig, text: string): string =>
+  toText(typeLetters(config, config.start, toNums(text)).map((trace) => trace.output));
 
 export const formatPositions = (p: ArrayLike<number>) => Array.from(p, toLetter).join("");
